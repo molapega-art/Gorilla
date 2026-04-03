@@ -783,6 +783,8 @@ function renderAll() {
 
   container.innerHTML = '';
 
+  let totalDone = 0, totalAll = 0;
+
   SECTIONS.forEach(sec => {
     let secTasks = tasks.filter(t => t.s === sec.id);
 
