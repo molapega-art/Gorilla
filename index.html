@@ -473,6 +473,8 @@
 </header>
 
 <div class="filter-row" id="filterRow"></div>
+<div class="filter-row" id="assigneeRow" style="padding-top:6px"></div>
+<div class="filter-row" id="dateRow" style="padding-top:6px"></div>
 <div class="sections" id="sectionsContainer"></div>
 
 <button class="fab" onclick="openAddModal()">+</button>
@@ -644,6 +646,9 @@ const INITIAL_TASKS = [
 const STORAGE_KEY = 'gorilla_tasks_v2';
 let tasks = [];
 let activeFilter = 'all';
+let activeAssignee = 'all';
+let activeDateFilter = 'all';
+let sortMode = 'default'; // 'default' | 'date_asc' | 'date_desc'
 let openSections = {};
 let openTasks = {};
 
@@ -718,7 +723,64 @@ function renderAll() {
     filterRow.appendChild(btn);
   });
 
-  let totalDone = 0, totalAll = 0;
+  // Build assignee filters
+  const assigneeRow = document.getElementById('assigneeRow');
+  assigneeRow.innerHTML = '';
+  const assignees = ['all', ...new Set(tasks.map(t => t.assignee).filter(Boolean).flatMap(a => a.split(/[+,&]/).map(x => x.trim())).filter(Boolean))];
+  assignees.forEach(a => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn' + (activeAssignee === a ? ' active' : '');
+    btn.style.borderColor = activeAssignee === a ? 'var(--accent2)' : '';
+    btn.style.background = activeAssignee === a ? 'var(--accent2)' : '';
+    btn.textContent = a === 'all' ? '👤 Все' : '👤 ' + a;
+    btn.onclick = () => { activeAssignee = a; renderAll(); };
+    assigneeRow.appendChild(btn);
+  });
+
+  // Build date filters + sort
+  const dateRow = document.getElementById('dateRow');
+  dateRow.innerHTML = '';
+  const today = new Date(); today.setHours(0,0,0,0);
+  const in3 = new Date(today); in3.setDate(today.getDate()+3);
+  const in7 = new Date(today); in7.setDate(today.getDate()+7);
+  const dateFilters = [
+    { id:'all', label:'📅 Все даты' },
+    { id:'overdue', label:'🔴 Просрочено' },
+    { id:'3days', label:'⚡ 3 дня' },
+    { id:'7days', label:'📆 7 дней' },
+    { id:'has_date', label:'🗓 С датой' },
+    { id:'no_date', label:'— Без даты' },
+  ];
+  dateFilters.forEach(f => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn' + (activeDateFilter === f.id ? ' active' : '');
+    btn.style.borderColor = activeDateFilter === f.id ? 'var(--accent3)' : '';
+    btn.style.background = activeDateFilter === f.id ? 'var(--accent3)' : '';
+    btn.style.color = activeDateFilter === f.id ? '#0e0e0e' : '';
+    btn.textContent = f.label;
+    btn.onclick = () => { activeDateFilter = f.id; renderAll(); };
+    dateRow.appendChild(btn);
+  });
+
+  // Sort buttons
+  const sep = document.createElement('span');
+  sep.style.cssText = 'display:inline-block;width:1px;height:20px;background:var(--border);margin:0 4px;flex-shrink:0;align-self:center';
+  dateRow.appendChild(sep);
+
+  const sorts = [
+    { id:'default', label:'↕ По блокам' },
+    { id:'date_asc', label:'↑ Срок' },
+    { id:'date_desc', label:'↓ Срок' },
+  ];
+  sorts.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn' + (sortMode === s.id ? ' active' : '');
+    btn.style.borderColor = sortMode === s.id ? '#888' : '';
+    btn.textContent = s.label;
+    btn.onclick = () => { sortMode = s.id; renderAll(); };
+    dateRow.appendChild(btn);
+  });
+
   container.innerHTML = '';
 
   SECTIONS.forEach(sec => {
@@ -734,8 +796,29 @@ function renderAll() {
       if (!SECTIONS.find(s => s.id === activeFilter && s.id === sec.id)) return;
     }
 
+    // apply assignee filter
+    if (activeAssignee !== 'all') {
+      secTasks = secTasks.filter(t => (t.assignee||'').split(/[+,&]/).map(x=>x.trim()).includes(activeAssignee));
+    }
+
+    // apply date filter
+    if (activeDateFilter !== 'all') {
+      const todayD = new Date(); todayD.setHours(0,0,0,0);
+      const in3D = new Date(todayD); in3D.setDate(todayD.getDate()+3);
+      const in7D = new Date(todayD); in7D.setDate(todayD.getDate()+7);
+      secTasks = secTasks.filter(t => {
+        const d = t.deadline ? new Date(t.deadline) : null;
+        if (activeDateFilter === 'overdue') return d && d < todayD && !t.done;
+        if (activeDateFilter === '3days') return d && d >= todayD && d <= in3D;
+        if (activeDateFilter === '7days') return d && d >= todayD && d <= in7D;
+        if (activeDateFilter === 'has_date') return !!d;
+        if (activeDateFilter === 'no_date') return !d;
+        return true;
+      });
+    }
+
     if (activeFilter !== 'all' && activeFilter !== 'open' && activeFilter !== 'done' && activeFilter !== sec.id) return;
-    if (secTasks.length === 0 && (search || activeFilter !== 'all')) return;
+    if (secTasks.length === 0 && (search || activeFilter !== 'all' || activeAssignee !== 'all' || activeDateFilter !== 'all')) return;
 
     totalAll += secTasks.length;
     totalDone += secTasks.filter(t => t.done).length;
@@ -743,6 +826,23 @@ function renderAll() {
     const doneCount = secTasks.filter(t => t.done).length;
     const pct = secTasks.length ? Math.round(doneCount/secTasks.length*100) : 0;
     const isOpen = openSections[sec.id] !== false; // default open
+
+    // sort
+    if (sortMode === 'date_asc') {
+      secTasks = [...secTasks].sort((a, b) => {
+        if (!a.deadline && !b.deadline) return 0;
+        if (!a.deadline) return 1;
+        if (!b.deadline) return -1;
+        return new Date(a.deadline) - new Date(b.deadline);
+      });
+    } else if (sortMode === 'date_desc') {
+      secTasks = [...secTasks].sort((a, b) => {
+        if (!a.deadline && !b.deadline) return 0;
+        if (!a.deadline) return 1;
+        if (!b.deadline) return -1;
+        return new Date(b.deadline) - new Date(a.deadline);
+      });
+    }
 
     const div = document.createElement('div');
     div.className = 'section' + (isOpen ? ' open' : '');
