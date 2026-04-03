@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Task Board — Gorilla</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700&family=Onest:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0e0e0e;
+    --card: #161616;
+    --card2: #1c1c1c;
+    --border: #2a2a2a;
+    --accent: #b8f542;
+    --accent2: #42f5a7;
+    --accent3: #f5b842;
+    --text: #f0f0f0;
+    --muted: #666;
+    --danger: #f55442;
+    --tag-bg: #222;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Onest', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(14,14,14,0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 10px;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .logo {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .stats {
+    display: flex;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .stats span { color: var(--text); font-weight: 500; }
+
+  .search-bar {
+    width: 100%;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: 'Onest', sans-serif;
+    font-size: 13px;
+    outline: none;
+  }
+  .search-bar::placeholder { color: var(--muted); }
+  .search-bar:focus { border-color: var(--accent); }
+
+  .filter-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 10px 16px 0;
+    scrollbar-width: none;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+
+  .filter-btn {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-family: 'Onest', sans-serif;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .filter-btn.active {
+    background: var(--accent);
+    color: #0e0e0e;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  .sections {
+    padding: 12px 12px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .section {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: var(--card);
+    cursor: pointer;
+    user-select: none;
+    gap: 10px;
+  }
+
+  .section-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .section-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .section-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .badge {
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2px 8px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .progress-mini {
+    font-size: 10px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .chevron {
+    color: var(--muted);
+    font-size: 12px;
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+  .section.open .chevron { transform: rotate(180deg); }
+
+  .section-body {
+    display: none;
+    border-top: 1px solid var(--border);
+  }
+  .section.open .section-body { display: block; }
+
+  .task-row {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--card);
+    transition: background 0.1s;
+    cursor: pointer;
+  }
+  .task-row:last-child { border-bottom: none; }
+  .task-row:active { background: var(--card2); }
+  .task-row.done { opacity: 0.45; }
+
+  .task-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .task-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .task-row.done .task-check {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .task-check-mark { display: none; font-size: 10px; color: #0e0e0e; }
+  .task-row.done .task-check-mark { display: block; }
+
+  .task-content { flex: 1; min-width: 0; }
+
+  .task-name {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .task-row.done .task-name { text-decoration: line-through; color: var(--muted); }
+
+  .task-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .tag {
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .tag.deadline { border-color: #333; color: var(--accent3); }
+  .tag.assignee { border-color: #333; color: var(--accent2); }
+  .tag.priority-high { border-color: #3a1a18; color: var(--danger); background: #1e1210; }
+  .tag.priority-med { border-color: #2e2400; color: var(--accent3); background: #1a1500; }
+
+  .task-expand {
+    display: none;
+    padding: 10px 14px 10px 42px;
+    background: var(--card2);
+    border-top: 1px solid var(--border);
+  }
+  .task-expand.open { display: block; }
+
+  .comment-input-wrap {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .comment-input {
+    flex: 1;
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: 'Onest', sans-serif;
+    font-size: 12px;
+    outline: none;
+    resize: none;
+    min-height: 36px;
+    max-height: 100px;
+  }
+  .comment-input:focus { border-color: var(--accent); }
+  .comment-input::placeholder { color: var(--muted); }
+
+  .comment-existing {
+    background: #1a2500;
+    border: 1px solid #2a3a10;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #cde87a;
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+
+  .field-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .field-wrap { flex: 1; }
+  .field-label { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .field-input {
+    width: 100%;
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    color: var(--text);
+    font-family: 'Onest', sans-serif;
+    font-size: 12px;
+    outline: none;
+  }
+  .field-input:focus { border-color: var(--accent); }
+
+  .btn-save {
+    background: var(--accent);
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    color: #0e0e0e;
+    cursor: pointer;
+    margin-top: 8px;
+    width: 100%;
+    letter-spacing: 0.05em;
+  }
+
+  .progress-bar-wrap {
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+
+  .empty-state {
+    padding: 30px 14px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .fab {
+    position: fixed;
+    bottom: 20px;
+    right: 16px;
+    z-index: 200;
+    background: var(--accent);
+    color: #0e0e0e;
+    border: none;
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 20px rgba(184,245,66,0.35);
+    font-family: 'Unbounded', sans-serif;
+  }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 300;
+    align-items: flex-end;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--card);
+    border-radius: 16px 16px 0 0;
+    padding: 20px 16px;
+    width: 100%;
+    border-top: 1px solid var(--border);
+  }
+
+  .modal-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 14px;
+    letter-spacing: 0.05em;
+  }
+
+  .modal-select {
+    width: 100%;
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 10px;
+    color: var(--text);
+    font-family: 'Onest', sans-serif;
+    font-size: 13px;
+    outline: none;
+    margin-bottom: 10px;
+  }
+
+  .modal-btns {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn-cancel {
+    flex: 1;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    color: var(--muted);
+    font-family: 'Onest', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .btn-add {
+    flex: 2;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    color: #0e0e0e;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+  }
+
+  .section-color-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="logo">🦍 GORILLA TASKS</div>
+    <div class="stats" id="globalStats">
+      <div>Готово: <span id="doneCount">0</span></div>
+      <div>Всего: <span id="totalCount">0</span></div>
+    </div>
+  </div>
+  <input class="search-bar" type="text" placeholder="🔍 Поиск задач..." id="searchInput" oninput="renderAll()">
+</header>
+
+<div class="filter-row" id="filterRow"></div>
+<div class="sections" id="sectionsContainer"></div>
+
+<button class="fab" onclick="openAddModal()">+</button>
+
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-title">ДОБАВИТЬ ЗАДАЧУ</div>
+    <div class="field-wrap" style="margin-bottom:10px">
+      <div class="field-label">БЛОК</div>
+      <select class="modal-select" id="newSection"></select>
+    </div>
+    <div class="field-wrap" style="margin-bottom:10px">
+      <div class="field-label">ЗАДАЧА</div>
+      <textarea class="comment-input" id="newTaskName" placeholder="Описание задачи..." style="min-height:60px;width:100%"></textarea>
+    </div>
+    <div class="field-row">
+      <div class="field-wrap">
+        <div class="field-label">ОТВЕТСТВЕННЫЙ</div>
+        <input class="field-input" id="newAssignee" placeholder="Имя">
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">СРОК</div>
+        <input class="field-input" type="date" id="newDeadline">
+      </div>
+    </div>
+    <div class="field-wrap" style="margin-bottom:0">
+      <div class="field-label">КОММЕНТАРИЙ</div>
+      <textarea class="comment-input" id="newComment" placeholder="Доп. информация..." style="width:100%"></textarea>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeAddModal()">Отмена</button>
+      <button class="btn-add" onclick="addTask()">ДОБАВИТЬ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SECTIONS = [
+  { id: 'bills', icon: '🧾', title: 'УЧЁТ / BILLS', color: '#b8f542' },
+  { id: 'zakup', icon: '📦', title: 'ЗАКУПКИ / АССОРТИМЕНТ', color: '#42f5a7' },
+  { id: 'tochki', icon: '🏪', title: 'ТОЧКИ', color: '#f5b842' },
+  { id: 'personal', icon: '👥', title: 'ПЕРСОНАЛ / ПРОЦЕССЫ', color: '#42d4f5' },
+  { id: 'invent', icon: '📊', title: 'ИНВЕНТАРИЗАЦИЯ', color: '#d442f5' },
+  { id: 'transfer', icon: '🔄', title: 'ТРАНСФЕРЫ / СПИСАНИЯ', color: '#f54292' },
+  { id: 'bot', icon: '🤖', title: 'БОТ / ЛИДЫ / ОНЛАЙН', color: '#f5f542' },
+  { id: 'finance', icon: '💰', title: 'ФИНАНСЫ / МОТИВАЦИЯ', color: '#42f56b' },
+  { id: 'equip', icon: '☕', title: 'ОБОРУДОВАНИЕ', color: '#f59642' },
+  { id: 'marketing', icon: '📢', title: 'МАРКЕТИНГ / ПРОДАЖИ', color: '#42a7f5' },
+  { id: 'ops', icon: '⚙️', title: 'ОПЕРАЦИОНКА', color: '#aaa' },
+];
+
+const INITIAL_TASKS = [
+  // 1. BILLS
+  { s:'bills', name:'Провести полный аудит каталога в Bills (все категории)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bills', name:'Удалить/объединить дубли товаров', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bills', name:'Удалить/объединить дубли поставщиков', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bills', name:'Привести названия товаров к единому стандарту', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bills', name:'Настроить корректные категории товаров (под аналитику и зарплаты)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bills', name:'Настроить «малый остаток» по всем ключевым позициям', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bills', name:'Заархивировать неактуальные товары', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bills', name:'Проверить корректность отчётов после чистки', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bills', name:'Настроить автоматический список закупок (остатки vs минималка)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bills', name:'Настроить систему "recommended закупа"', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bills', name:'Определить ответственного за контроль Bills', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bills', name:'Провести отдельную встречу с Мишей по Bills', assignee:'Миша', deadline:'', comment:'', done:false },
+  // 2. ЗАКУПКИ
+  { s:'zakup', name:'Определить список "necessary" товаров (актуализировать)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Регулярно проверять и обновлять список закупок', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Организовать системный процесс закупки (ответственный + регламент)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Заказать масла (масра — уточнить что именно)', assignee:'', deadline:'', comment:'Уточнить ассортимент у поставщика', done:false },
+  { s:'zakup', name:'Проработать закуп/производство gummies', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Запустить разработку более крепких косяков (200–300 мг)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Проверить возможность закупа/продажи 1000 mg vape', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Провести анализ продаж по категориям (что реально продаётся)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Убрать/распродать неликвид (патчи, часть грибов)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Полностью выйти из grow-направления (удобрения)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Организовать распродажу текущих косяков (акция)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Добавить сувенирную продукцию (наклейки, упаковки, merch)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Заказать пакеты и стаканы', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Рассмотреть запуск собственной еды/десертов', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Рассмотреть безтабачные смеси (разработка/закуп)', assignee:'', deadline:'', comment:'', done:false },
+  // 3. ТОЧКИ
+  { s:'tochki', name:'[Пекина] Сделать навигацию (стрелки, указатели)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Пекина] Сделать новую вывеску', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Пекина] Решить стратегию точки (склад / онлайн-центр)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Пекина] Перенести обработку онлайн-заказов на Пекина', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Пекина] Продумать тематические стеллажи', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Пекина] Рассмотреть комьюнити-уголок (handmade товары)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Сухой] Доделать мебель (критично)', assignee:'', deadline:'', comment:'Критично!', done:false },
+  { s:'tochki', name:'[Сухой] Сделать зонирование (ограждения)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Сухой] Добавить уличное освещение', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Сухой] Решить проблему запахов', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Сухой] Установить нормальный кондиционер (сплит)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Сухой] Добавить витрину/уличное оформление', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Сухой] Рассмотреть добавление табака / альтернатив', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Сухой] Добавить безтабачные смеси', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Центр] Запустить дневной бар (к середине апреля)', assignee:'', deadline:'2025-04-15', comment:'Дедлайн — середина апреля', done:false },
+  { s:'tochki', name:'[Центр] Закупить оборудование (краны, холодильник и т.д.)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Центр] Настроить формат совмещённых смен', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Центр] Пересобрать график под поток гостей', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Центр] Протестировать формат пятница/суббота', assignee:'', deadline:'', comment:'', done:false },
+  // 4. ПЕРСОНАЛ
+  { s:'personal', name:'Назначить ответственного за расписание', assignee:'', deadline:'', comment:'', done:false },
+  { s:'personal', name:'Сделать график на апрель', assignee:'', deadline:'2025-04-01', comment:'', done:false },
+  { s:'personal', name:'Внедрить правило: расписание за неделю до месяца', assignee:'', deadline:'', comment:'', done:false },
+  { s:'personal', name:'Продумать смену на пятницу (усиление)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'personal', name:'Настроить контроль опозданий (через камеры + отчёты)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'personal', name:'Ввести отметки open/close в отчётах', assignee:'', deadline:'', comment:'', done:false },
+  { s:'personal', name:'Назначить ответственного за контроль сайта', assignee:'', deadline:'', comment:'', done:false },
+  { s:'personal', name:'Доделать методичку для сотрудников', assignee:'', deadline:'', comment:'', done:false },
+  { s:'personal', name:'Сделать единый onboarding-скрипт', assignee:'', deadline:'', comment:'', done:false },
+  { s:'personal', name:'Ввести регулярные короткие собрания (раз в неделю)', assignee:'', deadline:'', comment:'', done:false },
+  // 5. ИНВЕНТАРИЗАЦИЯ
+  { s:'invent', name:'Провести полную инвентаризацию (3+ человека)', assignee:'Миша + Давид', deadline:'', comment:'', done:false },
+  { s:'invent', name:'Назначить ответственных: Миша + Давид', assignee:'Миша + Давид', deadline:'', comment:'', done:false },
+  { s:'invent', name:'Проверить все зоны (витрины + склад + коробки)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'invent', name:'Обнулить остатки и синхронизировать с системой', assignee:'', deadline:'', comment:'', done:false },
+  { s:'invent', name:'Перезапустить материальную ответственность', assignee:'', deadline:'', comment:'', done:false },
+  { s:'invent', name:'Настроить фиксацию краж (через камеры)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'invent', name:'Выдать доступ к камерам (Миша, Давид)', assignee:'Миша + Давид', deadline:'', comment:'', done:false },
+  { s:'invent', name:'Проверить наличие антикражных замков', assignee:'', deadline:'', comment:'', done:false },
+  { s:'invent', name:'Доустановить недостающие замки', assignee:'', deadline:'', comment:'', done:false },
+  // 6. ТРАНСФЕРЫ
+  { s:'transfer', name:'Обучить сотрудников правильной приёмке трансферов', assignee:'', deadline:'', comment:'', done:false },
+  { s:'transfer', name:'Внедрить обязательное сканирование при приёмке', assignee:'', deadline:'', comment:'', done:false },
+  { s:'transfer', name:'Ввести правило "принял = проверил"', assignee:'', deadline:'', comment:'', done:false },
+  { s:'transfer', name:'Убрать центральный чат списаний', assignee:'', deadline:'', comment:'', done:false },
+  { s:'transfer', name:'Оставить локальные чаты списаний', assignee:'', deadline:'', comment:'', done:false },
+  { s:'transfer', name:'Стандартизировать процесс списаний', assignee:'', deadline:'', comment:'', done:false },
+  // 7. БОТ
+  { s:'bot', name:'Перенести обработку лидов на Пекина', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bot', name:'Настроить доступ сотрудников к WhatsApp Web', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bot', name:'Улучшить ответы бота на грузинском', assignee:'Давид', deadline:'', comment:'', done:false },
+  { s:'bot', name:'Назначить ответственного за грузинские лиды (Давид)', assignee:'Давид', deadline:'', comment:'', done:false },
+  { s:'bot', name:'Добавить в бота сообщение: "нет THC"', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bot', name:'Исправить логику ответов (масло ≠ косяки)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bot', name:'Настроить корректную квалификацию лидов', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bot', name:'Внедрить обязательное подтверждение оплаты (PDF)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bot', name:'Оптимизировать процесс ответа на горячие лиды', assignee:'', deadline:'', comment:'', done:false },
+  // 8. ФИНАНСЫ
+  { s:'finance', name:'Зафиксировать текущую систему выплат', assignee:'', deadline:'', comment:'', done:false },
+  { s:'finance', name:'Контролировать выдачу авансов (через чат)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'finance', name:'Проанализировать маржинальность по категориям', assignee:'', deadline:'', comment:'', done:false },
+  { s:'finance', name:'Разработать новую систему мотивации', assignee:'', deadline:'', comment:'', done:false },
+  { s:'finance', name:'Ввести % на аксессуары', assignee:'', deadline:'', comment:'', done:false },
+  { s:'finance', name:'Ввести "двойную мотивацию" по категориям', assignee:'', deadline:'', comment:'', done:false },
+  { s:'finance', name:'Проверить справедливость распределения по точкам', assignee:'', deadline:'', comment:'', done:false },
+  { s:'finance', name:'Рассмотреть запрет скидок (или регламент)', assignee:'', deadline:'', comment:'', done:false },
+  // 9. ОБОРУДОВАНИЕ
+  { s:'equip', name:'Провести обслуживание кофемашины', assignee:'', deadline:'', comment:'', done:false },
+  { s:'equip', name:'Проверить работоспособность (утечки/давление)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'equip', name:'Обеспечить прогрев к 12:00 ежедневно', assignee:'', deadline:'', comment:'', done:false },
+  { s:'equip', name:'Закупить/обновить оборудование для Центра', assignee:'', deadline:'', comment:'', done:false },
+  // 10. МАРКЕТИНГ
+  { s:'marketing', name:'Сделать стрелки/навигацию на Пекина', assignee:'', deadline:'', comment:'', done:false },
+  { s:'marketing', name:'Запустить распродажу косяков', assignee:'', deadline:'', comment:'', done:false },
+  { s:'marketing', name:'Добавить Hot Card (CBD)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'marketing', name:'Сделать Hot Card для Welcome Drink', assignee:'', deadline:'', comment:'', done:false },
+  { s:'marketing', name:'Разработать сувенирную продукцию', assignee:'', deadline:'', comment:'', done:false },
+  { s:'marketing', name:'Протестировать новые продукты (gummies, смеси)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'marketing', name:'Упаковать новые предложения (мерч, наборы)', assignee:'', deadline:'', comment:'', done:false },
+  // 11. ОПЕРАЦИОНКА
+  { s:'ops', name:'Заехать в банк и взять размен', assignee:'', deadline:'', comment:'', done:false },
+  { s:'ops', name:'Определить общую схему работы (обновить)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'ops', name:'Зафиксировать роли и зоны ответственности', assignee:'', deadline:'', comment:'', done:false },
+  { s:'ops', name:'Синхронизировать команды по процессам', assignee:'', deadline:'', comment:'', done:false },
+];
+
+const STORAGE_KEY = 'gorilla_tasks_v2';
+let tasks = [];
+let activeFilter = 'all';
+let openSections = {};
+let openTasks = {};
+
+function loadTasks() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      tasks = JSON.parse(saved);
+    } else {
+      tasks = INITIAL_TASKS.map((t, i) => ({ ...t, id: i }));
+      saveTasks();
+    }
+  } catch(e) {
+    tasks = INITIAL_TASKS.map((t, i) => ({ ...t, id: i }));
+  }
+}
+
+function saveTasks() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch(e){}
+}
+
+function toggleTask(id) {
+  const t = tasks.find(x => x.id === id);
+  if (t) { t.done = !t.done; saveTasks(); renderAll(); }
+}
+
+function toggleSection(sid) {
+  openSections[sid] = !openSections[sid];
+  renderAll();
+}
+
+function toggleTaskExpand(id) {
+  openTasks[id] = !openTasks[id];
+  renderAll();
+}
+
+function saveTaskMeta(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  t.assignee = document.getElementById('assignee_'+id)?.value || '';
+  t.deadline = document.getElementById('deadline_'+id)?.value || '';
+  t.comment = document.getElementById('comment_'+id)?.value || '';
+  saveTasks();
+  renderAll();
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const parts = d.split('-');
+  if (parts.length === 3) return parts[2]+'.'+parts[1]+'.'+parts[0];
+  return d;
+}
+
+function renderAll() {
+  const search = document.getElementById('searchInput')?.value?.toLowerCase() || '';
+  const container = document.getElementById('sectionsContainer');
+
+  // Build filters
+  const filterRow = document.getElementById('filterRow');
+  filterRow.innerHTML = '';
+  const filters = [
+    { id:'all', label:'Все' },
+    { id:'open', label:'Открытые' },
+    { id:'done', label:'Готово' },
+    ...SECTIONS.map(s => ({ id: s.id, label: s.icon }))
+  ];
+  filters.forEach(f => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn' + (activeFilter === f.id ? ' active' : '');
+    btn.textContent = f.label;
+    btn.onclick = () => { activeFilter = f.id; renderAll(); };
+    filterRow.appendChild(btn);
+  });
+
+  let totalDone = 0, totalAll = 0;
+  container.innerHTML = '';
+
+  SECTIONS.forEach(sec => {
+    let secTasks = tasks.filter(t => t.s === sec.id);
+
+    // apply search
+    if (search) secTasks = secTasks.filter(t => t.name.toLowerCase().includes(search) || (t.assignee||'').toLowerCase().includes(search) || (t.comment||'').toLowerCase().includes(search));
+
+    // apply filter
+    if (activeFilter === 'open') secTasks = secTasks.filter(t => !t.done);
+    else if (activeFilter === 'done') secTasks = secTasks.filter(t => t.done);
+    else if (activeFilter !== 'all' && activeFilter !== sec.id) {
+      if (!SECTIONS.find(s => s.id === activeFilter && s.id === sec.id)) return;
+    }
+
+    if (activeFilter !== 'all' && activeFilter !== 'open' && activeFilter !== 'done' && activeFilter !== sec.id) return;
+    if (secTasks.length === 0 && (search || activeFilter !== 'all')) return;
+
+    totalAll += secTasks.length;
+    totalDone += secTasks.filter(t => t.done).length;
+
+    const doneCount = secTasks.filter(t => t.done).length;
+    const pct = secTasks.length ? Math.round(doneCount/secTasks.length*100) : 0;
+    const isOpen = openSections[sec.id] !== false; // default open
+
+    const div = document.createElement('div');
+    div.className = 'section' + (isOpen ? ' open' : '');
+
+    div.innerHTML = `
+      <div class="section-header" onclick="toggleSection('${sec.id}')">
+        <div class="section-left">
+          <div class="section-color-dot" style="background:${sec.color}"></div>
+          <span class="section-icon">${sec.icon}</span>
+          <span class="section-title">${sec.title}</span>
+        </div>
+        <div class="section-meta">
+          <span class="badge">${doneCount}/${secTasks.length}</span>
+          <span class="progress-mini">${pct}%</span>
+          <span class="chevron">▼</span>
+        </div>
+      </div>
+      <div class="progress-bar-wrap" style="margin:0;border-radius:0">
+        <div class="progress-bar-fill" style="width:${pct}%;background:${sec.color}"></div>
+      </div>
+      <div class="section-body" id="body_${sec.id}">
+        ${secTasks.length === 0 ? '<div class="empty-state">Нет задач в этом блоке</div>' : secTasks.map(t => renderTask(t)).join('')}
+      </div>
+    `;
+    container.appendChild(div);
+  });
+
+  document.getElementById('doneCount').textContent = totalDone;
+  document.getElementById('totalCount').textContent = totalAll;
+}
+
+function renderTask(t) {
+  const isExpanded = openTasks[t.id];
+  const deadlineDisplay = t.deadline ? `<span class="tag deadline">📅 ${formatDate(t.deadline)}</span>` : '';
+  const assigneeDisplay = t.assignee ? `<span class="tag assignee">👤 ${t.assignee}</span>` : '';
+  const commentDisplay = t.comment ? `<div class="comment-existing">💬 ${t.comment}</div>` : '';
+
+  return `
+    <div class="task-row${t.done?' done':''}" id="task_${t.id}">
+      <div class="task-top" onclick="toggleTaskExpand(${t.id})">
+        <div class="task-check" onclick="event.stopPropagation();toggleTask(${t.id})">
+          <span class="task-check-mark">✓</span>
+        </div>
+        <div class="task-content">
+          <div class="task-name">${t.name}</div>
+          <div class="task-meta">
+            ${deadlineDisplay}${assigneeDisplay}
+          </div>
+        </div>
+        <span style="color:#444;font-size:11px;flex-shrink:0;margin-left:4px">${isExpanded?'▲':'▼'}</span>
+      </div>
+    </div>
+    <div class="task-expand${isExpanded?' open':''}" id="expand_${t.id}">
+      ${commentDisplay}
+      <div class="field-row">
+        <div class="field-wrap">
+          <div class="field-label">ОТВЕТСТВЕННЫЙ</div>
+          <input class="field-input" id="assignee_${t.id}" value="${t.assignee||''}" placeholder="Имя">
+        </div>
+        <div class="field-wrap">
+          <div class="field-label">СРОК</div>
+          <input class="field-input" type="date" id="deadline_${t.id}" value="${t.deadline||''}">
+        </div>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">КОММЕНТАРИЙ</div>
+        <textarea class="comment-input" id="comment_${t.id}" placeholder="Добавить комментарий...">${t.comment||''}</textarea>
+      </div>
+      <button class="btn-save" onclick="saveTaskMeta(${t.id})">СОХРАНИТЬ</button>
+    </div>
+  `;
+}
+
+function openAddModal() {
+  const sel = document.getElementById('newSection');
+  sel.innerHTML = SECTIONS.map(s => `<option value="${s.id}">${s.icon} ${s.title}</option>`).join('');
+  document.getElementById('addModal').classList.add('open');
+}
+
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('open');
+}
+
+function addTask() {
+  const s = document.getElementById('newSection').value;
+  const name = document.getElementById('newTaskName').value.trim();
+  if (!name) return;
+  const maxId = tasks.reduce((m, t) => Math.max(m, t.id||0), 0);
+  tasks.push({
+    id: maxId + 1,
+    s,
+    name,
+    assignee: document.getElementById('newAssignee').value.trim(),
+    deadline: document.getElementById('newDeadline').value,
+    comment: document.getElementById('newComment').value.trim(),
+    done: false,
+  });
+  saveTasks();
+  document.getElementById('newTaskName').value = '';
+  document.getElementById('newAssignee').value = '';
+  document.getElementById('newDeadline').value = '';
+  document.getElementById('newComment').value = '';
+  closeAddModal();
+  renderAll();
+}
+
+document.getElementById('addModal').addEventListener('click', function(e) {
+  if (e.target === this) closeAddModal();
+});
+
+loadTasks();
+renderAll();
+</script>
+</body>
+</html>
