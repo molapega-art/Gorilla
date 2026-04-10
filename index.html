@@ -511,7 +511,22 @@
   </div>
 </div>
 
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCahC_SKuzngEL9Fw-y2LecdhF9NXJxxiQ",
+  authDomain: "gorilla-tasks.firebaseapp.com",
+  databaseURL: "https://gorilla-tasks-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "gorilla-tasks",
+  storageBucket: "gorilla-tasks.firebasestorage.app",
+  messagingSenderId: "501682385358",
+  appId: "1:501682385358:web:95dbb029ab85d0515e7b9f"
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const TASKS_REF = ref(db, 'tasks');
 const SECTIONS = [
   { id: 'bills', icon: '🧾', title: 'УЧЁТ / BILLS', color: '#b8f542' },
   { id: 'zakup', icon: '📦', title: 'ЗАКУПКИ / АССОРТИМЕНТ', color: '#42f5a7' },
@@ -528,119 +543,119 @@ const SECTIONS = [
 
 const INITIAL_TASKS = [
   // 1. BILLS
-  { s:'bills', name:'Провести полный аудит каталога в Bills (все категории)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bills', name:'Удалить/объединить дубли товаров', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bills', name:'Удалить/объединить дубли поставщиков', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bills', name:'Привести названия товаров к единому стандарту', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bills', name:'Настроить корректные категории товаров (под аналитику и зарплаты)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bills', name:'Настроить «малый остаток» по всем ключевым позициям', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bills', name:'Заархивировать неактуальные товары', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bills', name:'Проверить корректность отчётов после чистки', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bills', name:'Провести полный аудит каталога в Bills (все категории)', assignee:'Миша Н.', deadline:'2026-04-10', comment:'', done:false },
+  { s:'bills', name:'Удалить/объединить дубли товаров', assignee:'Миша Н.', deadline:'2026-04-10', comment:'', done:false },
+  { s:'bills', name:'Удалить/объединить дубли поставщиков', assignee:'Миша Л.', deadline:'2026-04-10', comment:'', done:false },
+  { s:'bills', name:'Привести названия товаров к единому стандарту', assignee:'Миша Н.', deadline:'2026-04-15', comment:'', done:false },
+  { s:'bills', name:'Настроить корректные категории товаров (под аналитику и зарплаты)', assignee:'Миша Л.', deadline:'2026-04-07', comment:'', done:true },
+  { s:'bills', name:'Настроить «малый остаток» по всем ключевым позициям', assignee:'Миша Н.', deadline:'2026-04-17', comment:'', done:false },
+  { s:'bills', name:'Заархивировать неактуальные товары', assignee:'Миша Л.', deadline:'2026-04-15', comment:'', done:false },
+  { s:'bills', name:'Проверить корректность отчётов после чистки', assignee:'Миша Л.', deadline:'2026-04-10', comment:'', done:false },
   { s:'bills', name:'Настроить автоматический список закупок (остатки vs минималка)', assignee:'', deadline:'', comment:'', done:false },
   { s:'bills', name:'Настроить систему "recommended закупа"', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bills', name:'Определить ответственного за контроль Bills', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bills', name:'Провести отдельную встречу с Мишей по Bills', assignee:'Миша', deadline:'', comment:'', done:false },
+  { s:'bills', name:'Определить ответственного за контроль Bills', assignee:'Миша Л.', deadline:'2026-04-09', comment:'', done:true },
+  { s:'bills', name:'Провести отдельную встречу с Мишей по Bills', assignee:'Миша Л.', deadline:'2026-04-10', comment:'', done:false },
   // 2. ЗАКУПКИ
-  { s:'zakup', name:'Определить список "necessary" товаров (актуализировать)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'zakup', name:'Регулярно проверять и обновлять список закупок', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Определить список "necessary" товаров (актуализировать)', assignee:'Миша Л.', deadline:'2026-04-08', comment:'', done:false },
+  { s:'zakup', name:'Регулярно проверять и обновлять список закупок', assignee:'Миша Л.', deadline:'2026-04-10', comment:'', done:false },
   { s:'zakup', name:'Организовать системный процесс закупки (ответственный + регламент)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'zakup', name:'Заказать масла (масра — уточнить что именно)', assignee:'', deadline:'', comment:'Уточнить ассортимент у поставщика', done:false },
-  { s:'zakup', name:'Проработать закуп/производство gummies', assignee:'', deadline:'', comment:'', done:false },
-  { s:'zakup', name:'Запустить разработку более крепких косяков (200–300 мг)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Заказать масла (масра — уточнить что именно)', assignee:'Миша Л.', deadline:'2026-04-09', comment:'Уточнить ассортимент у поставщика', done:false },
+  { s:'zakup', name:'Проработать закуп/производство gummies', assignee:'Миша Л.', deadline:'2026-04-30', comment:'', done:false },
+  { s:'zakup', name:'Запустить разработку более крепких косяков (200–300 мг)', assignee:'Миша Л.', deadline:'2026-04-17', comment:'', done:false },
   { s:'zakup', name:'Проверить возможность закупа/продажи 1000 mg vape', assignee:'', deadline:'', comment:'', done:false },
   { s:'zakup', name:'Провести анализ продаж по категориям (что реально продаётся)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'zakup', name:'Убрать/распродать неликвид (патчи, часть грибов)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'zakup', name:'Полностью выйти из grow-направления (удобрения)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'zakup', name:'Организовать распродажу текущих косяков (акция)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'zakup', name:'Добавить сувенирную продукцию (наклейки, упаковки, merch)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'zakup', name:'Заказать пакеты и стаканы', assignee:'', deadline:'', comment:'', done:false },
-  { s:'zakup', name:'Рассмотреть запуск собственной еды/десертов', assignee:'', deadline:'', comment:'', done:false },
-  { s:'zakup', name:'Рассмотреть безтабачные смеси (разработка/закуп)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'zakup', name:'Убрать/распродать неликвид (патчи, часть грибов)', assignee:'Миша Л.', deadline:'2026-04-09', comment:'', done:false },
+  { s:'zakup', name:'Полностью выйти из grow-направления (удобрения)', assignee:'Миша Л.', deadline:'2026-04-25', comment:'', done:false },
+  { s:'zakup', name:'Организовать распродажу текущих косяков (акция)', assignee:'Миша Л.', deadline:'2026-04-06', comment:'', done:false },
+  { s:'zakup', name:'Добавить сувенирную продукцию (наклейки, упаковки, merch)', assignee:'Миша Н.', deadline:'2026-04-17', comment:'', done:false },
+  { s:'zakup', name:'Заказать пакеты и стаканы', assignee:'Миша Л.', deadline:'2026-04-24', comment:'', done:false },
+  { s:'zakup', name:'Рассмотреть запуск собственной еды/десертов', assignee:'Миша Л.', deadline:'2026-04-17', comment:'', done:false },
+  { s:'zakup', name:'Рассмотреть безтабачные смеси (разработка/закуп)', assignee:'Миша Л.', deadline:'2026-04-16', comment:'', done:false },
   // 3. ТОЧКИ
-  { s:'tochki', name:'[Пекина] Сделать навигацию (стрелки, указатели)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Пекина] Сделать новую вывеску', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Пекина] Решить стратегию точки (склад / онлайн-центр)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Пекина] Перенести обработку онлайн-заказов на Пекина', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Пекина] Продумать тематические стеллажи', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Пекина] Рассмотреть комьюнити-уголок (handmade товары)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Сухой] Доделать мебель (критично)', assignee:'', deadline:'', comment:'Критично!', done:false },
-  { s:'tochki', name:'[Сухой] Сделать зонирование (ограждения)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Сухой] Добавить уличное освещение', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Пекина] Сделать навигацию (стрелки, указатели)', assignee:'Миша Л.', deadline:'2026-04-22', comment:'', done:false },
+  { s:'tochki', name:'[Пекина] Сделать новую вывеску', assignee:'Миша Л.', deadline:'2026-04-11', comment:'', done:false },
+  { s:'tochki', name:'[Пекина] Решить стратегию точки (склад / онлайн-центр)', assignee:'', deadline:'', comment:'', done:true },
+  { s:'tochki', name:'[Пекина] Перенести обработку онлайн-заказов на Пекина', assignee:'', deadline:'', comment:'', done:true },
+  { s:'tochki', name:'[Пекина] Продумать тематические стеллажи', assignee:'Миша Л.', deadline:'2026-04-18', comment:'', done:false },
+  { s:'tochki', name:'[Пекина] Рассмотреть комьюнити-уголок (handmade товары)', assignee:'Миша Л.', deadline:'2026-04-18', comment:'', done:false },
+  { s:'tochki', name:'[Сухой] Доделать мебель (критично)', assignee:'Миша Л.', deadline:'2026-04-24', comment:'Критично!', done:false },
+  { s:'tochki', name:'[Сухой] Сделать зонирование (ограждения)', assignee:'Миша Л.', deadline:'2026-04-25', comment:'', done:false },
+  { s:'tochki', name:'[Сухой] Добавить уличное освещение', assignee:'Миша Л.', deadline:'2026-04-25', comment:'', done:false },
   { s:'tochki', name:'[Сухой] Решить проблему запахов', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Сухой] Установить нормальный кондиционер (сплит)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Сухой] Добавить витрину/уличное оформление', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Сухой] Рассмотреть добавление табака / альтернатив', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Сухой] Добавить безтабачные смеси', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Центр] Запустить дневной бар (к середине апреля)', assignee:'', deadline:'2025-04-15', comment:'Дедлайн — середина апреля', done:false },
-  { s:'tochki', name:'[Центр] Закупить оборудование (краны, холодильник и т.д.)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Центр] Настроить формат совмещённых смен', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Центр] Пересобрать график под поток гостей', assignee:'', deadline:'', comment:'', done:false },
-  { s:'tochki', name:'[Центр] Протестировать формат пятница/суббота', assignee:'', deadline:'', comment:'', done:false },
+  { s:'tochki', name:'[Сухой] Установить нормальный кондиционер (сплит)', assignee:'Миша Л.', deadline:'2026-05-15', comment:'', done:false },
+  { s:'tochki', name:'[Сухой] Добавить витрину/уличное оформление', assignee:'Миша Л.', deadline:'2026-04-25', comment:'', done:false },
+  { s:'tochki', name:'[Сухой] Рассмотреть добавление табака / альтернатив', assignee:'Миша Л.', deadline:'2026-04-18', comment:'', done:false },
+  { s:'tochki', name:'[Сухой] Добавить безтабачные смеси', assignee:'Миша Л.', deadline:'2026-04-25', comment:'', done:false },
+  { s:'tochki', name:'[Центр] Запустить дневной бар (к середине апреля)', assignee:'Миша Л.', deadline:'2026-04-15', comment:'Дедлайн — середина апреля', done:false },
+  { s:'tochki', name:'[Центр] Закупить оборудование (краны, холодильник и т.д.)', assignee:'Миша Л.', deadline:'2026-04-30', comment:'', done:false },
+  { s:'tochki', name:'[Центр] Настроить формат совмещённых смен', assignee:'Миша Л.', deadline:'', comment:'', done:true },
+  { s:'tochki', name:'[Центр] Пересобрать график под поток гостей', assignee:'Миша Л.', deadline:'2026-04-07', comment:'', done:true },
+  { s:'tochki', name:'[Центр] Протестировать формат пятница/суббота', assignee:'Миша Л.', deadline:'2026-04-10', comment:'', done:true },
   // 4. ПЕРСОНАЛ
-  { s:'personal', name:'Назначить ответственного за расписание', assignee:'', deadline:'', comment:'', done:false },
-  { s:'personal', name:'Сделать график на апрель', assignee:'', deadline:'2025-04-01', comment:'', done:false },
-  { s:'personal', name:'Внедрить правило: расписание за неделю до месяца', assignee:'', deadline:'', comment:'', done:false },
-  { s:'personal', name:'Продумать смену на пятницу (усиление)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'personal', name:'Настроить контроль опозданий (через камеры + отчёты)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'personal', name:'Ввести отметки open/close в отчётах', assignee:'', deadline:'', comment:'', done:false },
-  { s:'personal', name:'Назначить ответственного за контроль сайта', assignee:'', deadline:'', comment:'', done:false },
-  { s:'personal', name:'Доделать методичку для сотрудников', assignee:'', deadline:'', comment:'', done:false },
-  { s:'personal', name:'Сделать единый onboarding-скрипт', assignee:'', deadline:'', comment:'', done:false },
-  { s:'personal', name:'Ввести регулярные короткие собрания (раз в неделю)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'personal', name:'Назначить ответственного за расписание', assignee:'Миша Л.', deadline:'2026-04-08', comment:'', done:false },
+  { s:'personal', name:'Сделать график на апрель', assignee:'Миша Л.', deadline:'2026-04-06', comment:'', done:false },
+  { s:'personal', name:'Внедрить правило: расписание за неделю до месяца', assignee:'Миша Л.', deadline:'2026-04-22', comment:'', done:false },
+  { s:'personal', name:'Продумать смену на пятницу (усиление)', assignee:'Миша Л.', deadline:'2026-04-07', comment:'', done:false },
+  { s:'personal', name:'Настроить контроль опозданий (через камеры + отчёты)', assignee:'Миша Л.', deadline:'2026-04-08', comment:'', done:false },
+  { s:'personal', name:'Ввести отметки open/close в отчётах', assignee:'Миша Л.', deadline:'2026-04-08', comment:'', done:false },
+  { s:'personal', name:'Назначить ответственного за контроль сайта', assignee:'Миша Н.', deadline:'2026-04-08', comment:'', done:false },
+  { s:'personal', name:'Доделать методичку для сотрудников', assignee:'Миша Л.', deadline:'2026-04-16', comment:'', done:false },
+  { s:'personal', name:'Сделать единый onboarding-скрипт', assignee:'Миша Л.', deadline:'2026-04-16', comment:'', done:false },
+  { s:'personal', name:'Ввести регулярные короткие собрания (раз в неделю)', assignee:'Миша Л.', deadline:'2026-04-08', comment:'', done:false },
   // 5. ИНВЕНТАРИЗАЦИЯ
-  { s:'invent', name:'Провести полную инвентаризацию (3+ человека)', assignee:'Миша + Давид', deadline:'', comment:'', done:false },
-  { s:'invent', name:'Назначить ответственных: Миша + Давид', assignee:'Миша + Давид', deadline:'', comment:'', done:false },
+  { s:'invent', name:'Провести полную инвентаризацию (3+ человека)', assignee:'Миша Н. + Давид + Миша Л.', deadline:'2026-04-08', comment:'', done:false },
+  { s:'invent', name:'Назначить ответственных: Миша + Давид', assignee:'Миша + Давид', deadline:'', comment:'', done:true },
   { s:'invent', name:'Проверить все зоны (витрины + склад + коробки)', assignee:'', deadline:'', comment:'', done:false },
   { s:'invent', name:'Обнулить остатки и синхронизировать с системой', assignee:'', deadline:'', comment:'', done:false },
   { s:'invent', name:'Перезапустить материальную ответственность', assignee:'', deadline:'', comment:'', done:false },
   { s:'invent', name:'Настроить фиксацию краж (через камеры)', assignee:'', deadline:'', comment:'', done:false },
   { s:'invent', name:'Выдать доступ к камерам (Миша, Давид)', assignee:'Миша + Давид', deadline:'', comment:'', done:false },
-  { s:'invent', name:'Проверить наличие антикражных замков', assignee:'', deadline:'', comment:'', done:false },
-  { s:'invent', name:'Доустановить недостающие замки', assignee:'', deadline:'', comment:'', done:false },
+  { s:'invent', name:'Проверить наличие антикражных замков', assignee:'Миша Н.', deadline:'2026-04-07', comment:'', done:false },
+  { s:'invent', name:'Доустановить недостающие замки', assignee:'Миша Н.', deadline:'2026-04-07', comment:'', done:false },
   // 6. ТРАНСФЕРЫ
-  { s:'transfer', name:'Обучить сотрудников правильной приёмке трансферов', assignee:'', deadline:'', comment:'', done:false },
-  { s:'transfer', name:'Внедрить обязательное сканирование при приёмке', assignee:'', deadline:'', comment:'', done:false },
-  { s:'transfer', name:'Ввести правило "принял = проверил"', assignee:'', deadline:'', comment:'', done:false },
-  { s:'transfer', name:'Убрать центральный чат списаний', assignee:'', deadline:'', comment:'', done:false },
-  { s:'transfer', name:'Оставить локальные чаты списаний', assignee:'', deadline:'', comment:'', done:false },
-  { s:'transfer', name:'Стандартизировать процесс списаний', assignee:'', deadline:'', comment:'', done:false },
+  { s:'transfer', name:'Обучить сотрудников правильной приёмке трансферов', assignee:'Миша Л.', deadline:'2026-04-07', comment:'', done:false },
+  { s:'transfer', name:'Внедрить обязательное сканирование при приёмке', assignee:'Миша Л.', deadline:'2026-04-08', comment:'', done:false },
+  { s:'transfer', name:'Ввести правило "принял = проверил"', assignee:'Миша Л.', deadline:'2026-04-08', comment:'', done:false },
+  { s:'transfer', name:'Убрать центральный чат списаний', assignee:'Миша Л.', deadline:'2026-04-05', comment:'', done:false },
+  { s:'transfer', name:'Оставить локальные чаты списаний', assignee:'Миша Л.', deadline:'2026-04-05', comment:'', done:false },
+  { s:'transfer', name:'Стандартизировать процесс списаний', assignee:'Миша Л.', deadline:'2026-04-05', comment:'', done:false },
   // 7. БОТ
-  { s:'bot', name:'Перенести обработку лидов на Пекина', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bot', name:'Настроить доступ сотрудников к WhatsApp Web', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bot', name:'Улучшить ответы бота на грузинском', assignee:'Давид', deadline:'', comment:'', done:false },
-  { s:'bot', name:'Назначить ответственного за грузинские лиды (Давид)', assignee:'Давид', deadline:'', comment:'', done:false },
-  { s:'bot', name:'Добавить в бота сообщение: "нет THC"', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bot', name:'Исправить логику ответов (масло ≠ косяки)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bot', name:'Настроить корректную квалификацию лидов', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bot', name:'Внедрить обязательное подтверждение оплаты (PDF)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'bot', name:'Оптимизировать процесс ответа на горячие лиды', assignee:'', deadline:'', comment:'', done:false },
+  { s:'bot', name:'Перенести обработку лидов на Пекина', assignee:'', deadline:'', comment:'', done:true },
+  { s:'bot', name:'Настроить доступ сотрудников к WhatsApp Web', assignee:'Миша Л.', deadline:'2026-04-07', comment:'', done:false },
+  { s:'bot', name:'Улучшить ответы бота на грузинском', assignee:'Давид', deadline:'2026-04-15', comment:'', done:false },
+  { s:'bot', name:'Назначить ответственного за грузинские лиды (Давид)', assignee:'Давид', deadline:'2026-04-30', comment:'', done:false },
+  { s:'bot', name:'Добавить в бота сообщение: "нет THC"', assignee:'Миша Л.', deadline:'2026-04-05', comment:'', done:false },
+  { s:'bot', name:'Исправить логику ответов (масло ≠ косяки)', assignee:'Миша Л.', deadline:'2026-04-08', comment:'', done:false },
+  { s:'bot', name:'Настроить корректную квалификацию лидов', assignee:'Миша Л.', deadline:'2026-04-07', comment:'', done:false },
+  { s:'bot', name:'Внедрить обязательное подтверждение оплаты (PDF)', assignee:'Миша Л.', deadline:'2026-04-07', comment:'', done:false },
+  { s:'bot', name:'Оптимизировать процесс ответа на горячие лиды', assignee:'Миша Л.', deadline:'2026-04-07', comment:'', done:false },
   // 8. ФИНАНСЫ
-  { s:'finance', name:'Зафиксировать текущую систему выплат', assignee:'', deadline:'', comment:'', done:false },
-  { s:'finance', name:'Контролировать выдачу авансов (через чат)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'finance', name:'Проанализировать маржинальность по категориям', assignee:'', deadline:'', comment:'', done:false },
-  { s:'finance', name:'Разработать новую систему мотивации', assignee:'', deadline:'', comment:'', done:false },
-  { s:'finance', name:'Ввести % на аксессуары', assignee:'', deadline:'', comment:'', done:false },
-  { s:'finance', name:'Ввести "двойную мотивацию" по категориям', assignee:'', deadline:'', comment:'', done:false },
-  { s:'finance', name:'Проверить справедливость распределения по точкам', assignee:'', deadline:'', comment:'', done:false },
-  { s:'finance', name:'Рассмотреть запрет скидок (или регламент)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'finance', name:'Зафиксировать текущую систему выплат', assignee:'Миша Л.', deadline:'2026-04-07', comment:'', done:false },
+  { s:'finance', name:'Контролировать выдачу авансов (через чат)', assignee:'Миша Л.', deadline:'2026-04-07', comment:'', done:false },
+  { s:'finance', name:'Проанализировать маржинальность по категориям', assignee:'Миша Л.', deadline:'2026-04-09', comment:'', done:false },
+  { s:'finance', name:'Разработать новую систему мотивации', assignee:'Миша Л.', deadline:'2026-04-15', comment:'', done:false },
+  { s:'finance', name:'Ввести % на аксессуары', assignee:'Миша Л.', deadline:'2026-04-15', comment:'', done:false },
+  { s:'finance', name:'Ввести "двойную мотивацию" по категориям', assignee:'Миша Л.', deadline:'2026-04-15', comment:'', done:false },
+  { s:'finance', name:'Проверить справедливость распределения по точкам', assignee:'Миша Н.', deadline:'2026-04-06', comment:'', done:false },
+  { s:'finance', name:'Рассмотреть запрет скидок (или регламент)', assignee:'', deadline:'', comment:'', done:true },
   // 9. ОБОРУДОВАНИЕ
-  { s:'equip', name:'Провести обслуживание кофемашины', assignee:'', deadline:'', comment:'', done:false },
-  { s:'equip', name:'Проверить работоспособность (утечки/давление)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'equip', name:'Обеспечить прогрев к 12:00 ежедневно', assignee:'', deadline:'', comment:'', done:false },
-  { s:'equip', name:'Закупить/обновить оборудование для Центра', assignee:'', deadline:'', comment:'', done:false },
+  { s:'equip', name:'Провести обслуживание кофемашины', assignee:'Миша Л.', deadline:'2026-04-09', comment:'', done:false },
+  { s:'equip', name:'Проверить работоспособность (утечки/давление)', assignee:'Миша Л.', deadline:'2026-04-09', comment:'', done:false },
+  { s:'equip', name:'Обеспечить прогрев к 12:00 ежедневно', assignee:'', deadline:'', comment:'', done:true },
+  { s:'equip', name:'Закупить/обновить оборудование для Центра', assignee:'Миша Л.', deadline:'2026-04-30', comment:'', done:false },
   // 10. МАРКЕТИНГ
-  { s:'marketing', name:'Сделать стрелки/навигацию на Пекина', assignee:'', deadline:'', comment:'', done:false },
-  { s:'marketing', name:'Запустить распродажу косяков', assignee:'', deadline:'', comment:'', done:false },
-  { s:'marketing', name:'Добавить Hot Card (CBD)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'marketing', name:'Сделать Hot Card для Welcome Drink', assignee:'', deadline:'', comment:'', done:false },
-  { s:'marketing', name:'Разработать сувенирную продукцию', assignee:'', deadline:'', comment:'', done:false },
-  { s:'marketing', name:'Протестировать новые продукты (gummies, смеси)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'marketing', name:'Упаковать новые предложения (мерч, наборы)', assignee:'', deadline:'', comment:'', done:false },
+  { s:'marketing', name:'Сделать стрелки/навигацию на Пекина', assignee:'Миша Л.', deadline:'2026-04-15', comment:'', done:false },
+  { s:'marketing', name:'Запустить распродажу косяков', assignee:'Миша Л.', deadline:'2026-04-06', comment:'', done:false },
+  { s:'marketing', name:'Добавить Hot Card (CBD)', assignee:'Миша Л.', deadline:'2026-04-14', comment:'', done:false },
+  { s:'marketing', name:'Сделать Hot Card для Welcome Drink', assignee:'Миша Л.', deadline:'2026-04-07', comment:'', done:false },
+  { s:'marketing', name:'Разработать сувенирную продукцию', assignee:'Миша Н.', deadline:'2026-04-24', comment:'', done:false },
+  { s:'marketing', name:'Протестировать новые продукты (gummies, смеси)', assignee:'Миша Л.', deadline:'2026-04-17', comment:'', done:false },
+  { s:'marketing', name:'Упаковать новые предложения (мерч, наборы)', assignee:'Миша Л.', deadline:'2026-04-29', comment:'', done:false },
   // 11. ОПЕРАЦИОНКА
-  { s:'ops', name:'Заехать в банк и взять размен', assignee:'', deadline:'', comment:'', done:false },
-  { s:'ops', name:'Определить общую схему работы (обновить)', assignee:'', deadline:'', comment:'', done:false },
-  { s:'ops', name:'Зафиксировать роли и зоны ответственности', assignee:'', deadline:'', comment:'', done:false },
-  { s:'ops', name:'Синхронизировать команды по процессам', assignee:'', deadline:'', comment:'', done:false },
+  { s:'ops', name:'Заехать в банк и взять размен', assignee:'Миша Л.', deadline:'2026-04-06', comment:'', done:false },
+  { s:'ops', name:'Определить общую схему работы (обновить)', assignee:'Миша Л.', deadline:'2026-04-10', comment:'', done:false },
+  { s:'ops', name:'Зафиксировать роли и зоны ответственности', assignee:'Миша Л.', deadline:'2026-04-15', comment:'', done:false },
+  { s:'ops', name:'Синхронизировать команды по процессам', assignee:'Миша Л.', deadline:'2026-04-09', comment:'', done:false },
 ];
 
 const STORAGE_KEY = 'gorilla_tasks_v2';
@@ -652,47 +667,79 @@ let sortMode = 'default'; // 'default' | 'date_asc' | 'date_desc'
 let openSections = {};
 let openTasks = {};
 
+function saveTasks() {
+  set(TASKS_REF, tasks);
+}
+
 function loadTasks() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      tasks = JSON.parse(saved);
+  // показываем индикатор загрузки
+  document.getElementById('sectionsContainer').innerHTML = '<div class="empty-state">⏳ Загрузка...</div>';
+  onValue(TASKS_REF, (snapshot) => {
+    const data = snapshot.val();
+    if (data && Array.isArray(data) && data.length > 0) {
+      tasks = data;
     } else {
       tasks = INITIAL_TASKS.map((t, i) => ({ ...t, id: i }));
       saveTasks();
     }
-  } catch(e) {
-    tasks = INITIAL_TASKS.map((t, i) => ({ ...t, id: i }));
-  }
+    renderAll();
+  });
 }
 
-function saveTasks() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch(e){}
-}
-
-function toggleTask(id) {
+window.toggleTask = function(id) {
   const t = tasks.find(x => x.id === id);
-  if (t) { t.done = !t.done; saveTasks(); renderAll(); }
+  if (t) { t.done = !t.done; saveTasks(); }
 }
 
-function toggleSection(sid) {
+window.toggleSection = function(sid) {
   openSections[sid] = !openSections[sid];
   renderAll();
 }
 
-function toggleTaskExpand(id) {
+window.toggleTaskExpand = function(id) {
   openTasks[id] = !openTasks[id];
   renderAll();
 }
 
-function saveTaskMeta(id) {
+window.saveTaskMeta = function(id) {
   const t = tasks.find(x => x.id === id);
   if (!t) return;
   t.assignee = document.getElementById('assignee_'+id)?.value || '';
   t.deadline = document.getElementById('deadline_'+id)?.value || '';
   t.comment = document.getElementById('comment_'+id)?.value || '';
   saveTasks();
-  renderAll();
+}
+
+window.openAddModal = function() {
+  const sel = document.getElementById('newSection');
+  sel.innerHTML = SECTIONS.map(s => `<option value="${s.id}">${s.icon} ${s.title}</option>`).join('');
+  document.getElementById('addModal').classList.add('open');
+}
+
+window.closeAddModal = function() {
+  document.getElementById('addModal').classList.remove('open');
+}
+
+window.addTask = function() {
+  const s = document.getElementById('newSection').value;
+  const name = document.getElementById('newTaskName').value.trim();
+  if (!name) return;
+  const maxId = tasks.reduce((m, t) => Math.max(m, t.id||0), 0);
+  tasks.push({
+    id: maxId + 1,
+    s,
+    name,
+    assignee: document.getElementById('newAssignee').value.trim(),
+    deadline: document.getElementById('newDeadline').value,
+    comment: document.getElementById('newComment').value.trim(),
+    done: false,
+  });
+  saveTasks();
+  document.getElementById('newTaskName').value = '';
+  document.getElementById('newAssignee').value = '';
+  document.getElementById('newDeadline').value = '';
+  document.getElementById('newComment').value = '';
+  closeAddModal();
 }
 
 function formatDate(d) {
@@ -918,45 +965,11 @@ function renderTask(t) {
   `;
 }
 
-function openAddModal() {
-  const sel = document.getElementById('newSection');
-  sel.innerHTML = SECTIONS.map(s => `<option value="${s.id}">${s.icon} ${s.title}</option>`).join('');
-  document.getElementById('addModal').classList.add('open');
-}
-
-function closeAddModal() {
-  document.getElementById('addModal').classList.remove('open');
-}
-
-function addTask() {
-  const s = document.getElementById('newSection').value;
-  const name = document.getElementById('newTaskName').value.trim();
-  if (!name) return;
-  const maxId = tasks.reduce((m, t) => Math.max(m, t.id||0), 0);
-  tasks.push({
-    id: maxId + 1,
-    s,
-    name,
-    assignee: document.getElementById('newAssignee').value.trim(),
-    deadline: document.getElementById('newDeadline').value,
-    comment: document.getElementById('newComment').value.trim(),
-    done: false,
-  });
-  saveTasks();
-  document.getElementById('newTaskName').value = '';
-  document.getElementById('newAssignee').value = '';
-  document.getElementById('newDeadline').value = '';
-  document.getElementById('newComment').value = '';
-  closeAddModal();
-  renderAll();
-}
-
 document.getElementById('addModal').addEventListener('click', function(e) {
   if (e.target === this) closeAddModal();
 });
 
 loadTasks();
-renderAll();
 </script>
 </body>
 </html>
