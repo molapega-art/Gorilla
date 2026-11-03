@@ -1,0 +1,9 @@
+{
+  "name": "gorilla-jobs-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Принимает отклики со страницы вакансии Gorilla и шлёт их в Telegram",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
