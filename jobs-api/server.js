@@ -7,10 +7,19 @@ const TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const CHAT_IDS = (process.env.TELEGRAM_CHAT_ID || '').split(',').map(s => s.trim()).filter(Boolean);
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://molapega-art.github.io').split(',').map(s => s.trim()).filter(Boolean);
 const PORT = process.env.PORT || 3000;
+const JOIN_CODE = (process.env.JOIN_CODE || '').trim(); // если задан, подписаться можно только по ссылке t.me/<bot>?start=<код>
+const fs = require('fs'), path = require('path');
+const DATA_DIR = process.env.DATA_DIR || (fs.existsSync('/data') ? '/data' : path.join(__dirname, 'data'));
+const SUBS_FILE = path.join(DATA_DIR, 'subscribers.json');
+let subs = {};
+try { fs.mkdirSync(DATA_DIR, { recursive: true }); subs = JSON.parse(fs.readFileSync(SUBS_FILE, 'utf8')); } catch { subs = {}; }
+function saveSubs() { try { fs.writeFileSync(SUBS_FILE, JSON.stringify(subs, null, 2)); } catch (e) { console.error('[subs]', e.message); } }
+function recipients() { return [...new Set([...CHAT_IDS, ...Object.keys(subs)])]; }
+let BOT_USERNAME = '';
 const TG = `https://api.telegram.org/bot${TOKEN}`;
 
 if (!TOKEN) console.warn('[warn] TELEGRAM_BOT_TOKEN не задан — заявки не будут отправляться');
-if (!CHAT_IDS.length) console.warn('[warn] TELEGRAM_CHAT_ID не задан — напиши боту /id в нужном чате');
+console.log(`[subs] подписчиков: ${Object.keys(subs).length}, файл: ${SUBS_FILE}`);
 
 async function tg(method, body) {
   const r = await fetch(`${TG}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -63,7 +72,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(204, { 'access-control-allow-origin': origin || ORIGINS[0], 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'Origin' });
     return res.end();
   }
-  if (req.method === 'GET' && (req.url === '/' || req.url === '/health')) return send(res, 200, { ok: true, service: 'gorilla-jobs-api', ready: !!(TOKEN && CHAT_IDS.length) });
+  if (req.method === 'GET' && (req.url === '/' || req.url === '/health')) return send(res, 200, { ok: true, service: 'gorilla-jobs-api', ready: !!(TOKEN && recipients().length), recipients: recipients().length });
   if (req.method !== 'POST' || req.url !== '/apply') return send(res, 404, { ok: false, error: 'not_found' }, origin);
   if (!origin) return send(res, 403, { ok: false, error: 'origin' });
 
@@ -77,40 +86,51 @@ const server = http.createServer((req, res) => {
     const a = { name: clip(b.name, 80), method: METHODS[b.method] ? b.method : 'tg', contact: clip(b.contact, 64), about: clip(b.about, 1000), lang: ['ru', 'en', 'ka'].includes(b.lang) ? b.lang : 'ru' };
     if (a.name.length < 2 || a.contact.length < 4) return send(res, 400, { ok: false, error: 'invalid' }, origin);
     console.log('[apply]', JSON.stringify({ ...a, at: new Date().toISOString() }));
-    if (!TOKEN || !CHAT_IDS.length) return send(res, 503, { ok: false, error: 'not_configured' }, origin);
-    try {
-      const msg = card(a);
-      await Promise.all(CHAT_IDS.map(id => tg('sendMessage', { chat_id: id, parse_mode: 'HTML', disable_web_page_preview: true, ...msg })));
-      send(res, 200, { ok: true }, origin);
-    } catch (e) {
-      console.error('[telegram]', e.message);
-      send(res, 502, { ok: false, error: 'telegram' }, origin);
-    }
+    const to = recipients();
+    if (!TOKEN || !to.length) return send(res, 503, { ok: false, error: 'not_configured' }, origin);
+    const msg = card(a);
+    const results = await Promise.allSettled(to.map(id => tg('sendMessage', { chat_id: id, parse_mode: 'HTML', disable_web_page_preview: true, ...msg })));
+    let delivered = 0;
+    results.forEach((r, i) => {
+      if (r.status === 'fulfilled') return delivered++;
+      console.error('[telegram]', to[i], r.reason.message);
+      // пользователь заблокировал бота или чат удалён — убираем из подписчиков
+      if (subs[to[i]] && /blocked|deactivated|chat not found|kicked/i.test(r.reason.message)) { delete subs[to[i]]; saveSubs(); }
+    });
+    if (delivered) send(res, 200, { ok: true }, origin); else send(res, 502, { ok: false, error: 'telegram' }, origin);
   });
 });
 server.listen(PORT, () => console.log(`gorilla-jobs-api on :${PORT}, origins: ${ORIGINS.join(', ')}`));
 
-// Команды бота: /start и /id отвечают ID чата, чтобы его можно было вписать в TELEGRAM_CHAT_ID
+// Команды бота:
+//   /start [код] — подписаться на отклики (если задан JOIN_CODE, нужен код из ссылки-приглашения)
+//   /stop — отписаться, /id — показать ID чата
+const who = c => c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.username || String(c.id);
+async function reply(chat, text) { return tg('sendMessage', { chat_id: chat.id, parse_mode: 'HTML', text }).catch(e => console.error('[reply]', e.message)); }
+async function handle(chat, text) {
+  const m = text.match(/^\/(start|stop|id)(?:@\w+)?(?:\s+(\S+))?/);
+  if (!m) return;
+  const [, cmd, arg] = m, id = String(chat.id);
+  if (cmd === 'id') return reply(chat, `ID этого чата: <code>${id}</code>`);
+  if (cmd === 'stop') {
+    if (subs[id]) { delete subs[id]; saveSubs(); console.log('[unsub]', id, who(chat)); }
+    return reply(chat, 'Ты отписан от откликов. Чтобы вернуться, снова открой ссылку-приглашение.');
+  }
+  if (subs[id] || CHAT_IDS.includes(id)) return reply(chat, '🦍 Ты уже подписан. Сюда приходят отклики на вакансию продавца GORILLA.\n/stop — отписаться');
+  if (JOIN_CODE && arg !== JOIN_CODE) return reply(chat, '🦍 Это служебный бот HR-команды GORILLA. Подписаться на отклики можно только по ссылке-приглашению.');
+  subs[id] = { name: who(chat), type: chat.type, at: new Date().toISOString() }; saveSubs();
+  console.log('[sub]', id, who(chat));
+  return reply(chat, '🦍 Готово! Теперь сюда будут приходить отклики на вакансию продавца GORILLA.\n/stop — отписаться');
+}
 async function poll() {
   if (!TOKEN) return;
-  try { await tg('deleteWebhook', {}); } catch (e) { console.error('[poll]', e.message); }
+  try { const me = await tg('getMe', {}); BOT_USERNAME = me.username; console.log(`[bot] @${me.username}` + (JOIN_CODE ? ` · приглашение: https://t.me/${me.username}?start=${JOIN_CODE}` : ' · подписка открыта для всех')); await tg('deleteWebhook', {}); }
+  catch (e) { console.error('[poll]', e.message); }
   let offset = 0;
   for (;;) {
     try {
-      const ups = await tg('getUpdates', { offset, timeout: 50, allowed_updates: ['message', 'my_chat_member'] });
-      for (const u of ups) {
-        offset = u.update_id + 1;
-        const chat = u.message?.chat || u.my_chat_member?.chat;
-        const text = u.message?.text || '';
-        const added = u.my_chat_member && ['member', 'administrator'].includes(u.my_chat_member.new_chat_member?.status);
-        if (chat && (added || /^\/(start|id)(@\w+)?$/.test(text))) {
-          console.log('[chat]', chat.id, chat.type, chat.title || chat.username || '');
-          const known = CHAT_IDS.includes(String(chat.id));
-          await tg('sendMessage', { chat_id: chat.id, parse_mode: 'HTML', text: known
-            ? '🦍 Этот чат подключён. Сюда будут приходить отклики на вакансию продавца GORILLA.'
-            : `🦍 Привет! ID этого чата: <code>${chat.id}</code>\nЧтобы отклики приходили сюда, этот ID нужно вписать в переменную TELEGRAM_CHAT_ID на Railway.` }).catch(e => console.error('[reply]', e.message));
-        }
-      }
+      const ups = await tg('getUpdates', { offset, timeout: 50, allowed_updates: ['message'] });
+      for (const u of ups) { offset = u.update_id + 1; if (u.message?.chat && u.message.text) await handle(u.message.chat, u.message.text); }
     } catch (e) { console.error('[poll]', e.message); await new Promise(r => setTimeout(r, 5000)); }
   }
 }
